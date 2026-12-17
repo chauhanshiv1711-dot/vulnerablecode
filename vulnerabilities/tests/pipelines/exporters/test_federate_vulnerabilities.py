@@ -18,6 +18,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import saneyaml
+import yaml
 from django.test import TestCase
 from django.utils import timezone
 from git import Repo
@@ -32,10 +33,12 @@ from vulnerabilities.importer import PackageCommitPatchData
 from vulnerabilities.importer import ReferenceV2
 from vulnerabilities.importer import VulnerabilitySeverity
 from vulnerabilities.models import AdvisoryExploit
+from vulnerabilities.models import AdvisoryV2
 from vulnerabilities.pipelines import insert_advisory_v2
 from vulnerabilities.pipelines.exporters.federate_vulnerabilities import (
     FederatePackageVulnerabilities,
 )
+from vulnerabilities.pipes.export import serialize_advisory_metrics
 from vulnerabilities.tests import util_tests
 from vulnerabilities.tests.pipelines import TestLogger
 
@@ -209,3 +212,13 @@ class TestFederatePackageVulnerabilities(TestCase):
 
         validator.validate(result_advisory1_yml)
         validator.validate(result_advisory2_yml)
+
+
+def test_federate_advisory_schema_accepts_integer_precedence():
+    with LATEST_FEDERATEDCODE_ADVISORY_SCHEMA.open("r", encoding="utf-8") as f:
+        validator = Draft7Validator(json.load(f))
+
+    for precedence in (10, 0, None):
+        metrics = serialize_advisory_metrics(AdvisoryV2(precedence=precedence))
+        document = yaml.safe_load(saneyaml.dump({"computed_metrics": metrics}))
+        validator.validate(document)

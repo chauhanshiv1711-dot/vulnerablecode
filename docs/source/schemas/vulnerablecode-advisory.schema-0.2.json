@@ -205,7 +205,11 @@
       "properties": {
         "precedence": {
           "title": "Precedence",
-          "type": "string"
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
         },
         "is_curation": {
           "title": "Is Curation",
